@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#151a22">
+<title>미끄러운 얼음판</title>
+<meta name="description" content="목적지는 오른쪽 아래인데 왼쪽으로? — 강화학습: 에이전트·환경·상태·행동·보상, 미끄러운 얼음판의 전이 확률, 할인율과 리턴, 가치와 벨만 방정식, 가치 반복, 큐 테이블과 시간차 갱신, 입실론 그리디를 휴대폰에서 직접 학습시키며 체험하는 앱">
+<style>
+:root{--bg:#151a22;--card:#1c232e;--card2:#25303d;--fg:#eff3f8;--mut:#a3b0c2;--line:#33425a;
+--a:#7cc4ff;--b:#ff9b5c;--ok:#6fdc9a;--bad:#ff7d7d;--gold:#ffd166;--pur:#b79cff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;line-height:1.55}
+[hidden]{display:none!important}
+.wrap{max-width:560px;margin:0 auto;padding:12px 14px 40px}
+h1{font-size:1.2rem;margin:6px 0}
+h1 small{display:block;font-size:.76rem;color:var(--mut);font-weight:400}
+.tabs{display:flex;gap:5px;margin:10px 0}
+.tabs button{flex:1;padding:9px 2px;border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:10px;font-size:.82rem;font-weight:600}
+.tabs button.on{background:#24406e;color:#fff;border-color:var(--a)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+h2{font-size:1rem;margin:2px 0 8px}
+.note{font-size:.86rem;color:var(--mut);margin:8px 0 0}
+.note b{color:var(--fg)}
+.btn{padding:11px 14px;border-radius:12px;border:0;background:linear-gradient(135deg,#2f6fd0,#7cc4ff);color:#fff;font-weight:800;font-size:.95rem;flex:1}
+.btn.sec{background:var(--card2);border:1px solid var(--line);color:var(--fg);font-weight:700}
+.btn.sm{flex:none;padding:7px 11px;font-size:.82rem}
+.btn:disabled{opacity:.4}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row+.row{margin-top:8px}
+.pill{padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--fg);font-size:.84rem}
+.pill.on{border-color:var(--gold);background:#4a3e1a;color:#fff}
+.lbl{font-size:.8rem;color:var(--mut)}
+canvas{display:block;width:100%;border-radius:12px;background:#10141b;margin-top:8px;touch-action:none}
+.say{background:#16304c;border-left:3px solid var(--a);border-radius:8px;padding:9px 11px;font-size:.92rem;margin-top:10px}
+.say b{color:#fff}
+.say.q{border-left-color:var(--b);background:#2e2118}
+.res{margin-top:10px;font-size:.92rem;border-radius:10px;padding:10px 12px}
+.res.g{background:#16352a;border:1px solid #2f7a52}
+.res.r{background:#3a1d1d;border:1px solid #8a3a3a}
+.res.y{background:#3a3218;border:1px solid #8a7a3a}
+.code{background:#0f131a;border:1px solid #26324a;border-radius:10px;padding:9px 11px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.65;white-space:pre;overflow-x:auto;margin-top:8px}
+.code .k{color:#ff9bd2}.code .s{color:#a5e38a}.code .c{color:#6b7a90}.code .n{color:#ffd166}.code .f{color:#7cc4ff}
+.out{background:#0b0e13;border-radius:10px;padding:8px 11px;margin-top:8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;white-space:pre-wrap;word-break:break-all}
+.out .p{color:#6b7a90}.out .o{color:#6fdc9a}.out .w{color:#ffd166}.out .e{color:#ff7d7d}
+.opts{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.opts button{text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--fg);font-size:.92rem}
+.opts button.right{border-color:#6fdc9a;background:#16352a}
+.opts button.wrong{border-color:#ff7d7d;background:#3a1d1d}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.stats div{background:var(--card2);border-radius:10px;padding:7px 6px;text-align:center;font-size:.74rem;color:var(--mut)}
+.stats div b{display:block;font-size:1.02rem;color:var(--fg);font-variant-numeric:tabular-nums}
+.sl{display:grid;grid-template-columns:84px 1fr 54px;gap:8px;align-items:center;font-size:.84rem;margin-top:6px}
+.sl b{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%}
+input[type=text]{flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#10141b;color:var(--fg);font-size:.92rem}
+.sum3{margin-top:12px;background:linear-gradient(135deg,#1d3358,#3a2a5a);border-radius:14px;padding:12px 14px}
+.sum3 ol{margin:4px 0;padding-left:20px;font-size:.92rem}
+.mine{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.mine div{display:flex;justify-content:space-between;gap:8px;background:var(--card2);border-radius:10px;padding:8px 10px;font-size:.88rem}
+.mine button{border:0;background:none;color:var(--mut);font-size:.9rem}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 16px;border-radius:999px;font-size:.9rem;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+footer{text-align:center;color:var(--mut);font-size:.78rem;margin-top:18px}
+footer a{color:var(--mut)}
+.tw{overflow-x:auto;margin-top:8px;border-radius:10px;border:1px solid #26324a}
+table.df{border-collapse:collapse;width:100%;font-size:.82rem;font-variant-numeric:tabular-nums;background:#0f131a}
+table.df th,table.df td{padding:6px 8px;text-align:center;border-bottom:1px solid #222b38}
+table.df thead th{background:#1a2230;color:#a3b0c2}
+.ax{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
+.ax button{padding:6px 9px;border-radius:8px;border:1px solid var(--line);background:var(--card2);color:var(--fg);font-size:.8rem}
+.mat{display:inline-grid;gap:2px 10px;padding:4px 8px;border-left:2px solid #6b7a90;border-right:2px solid #6b7a90;border-radius:4px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;text-align:right;vertical-align:middle}
+.mrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🧊 미끄러운 얼음판<small>목적지는 오른쪽 아래인데 왼쪽으로? — 강화학습과 큐러닝</small></h1>
+<div class="tabs">
+  <button class="on" data-tab="t1">① 얼음판</button>
+  <button data-tab="t2">② 할인율</button>
+  <button data-tab="t3">③ 가치·벨만</button>
+  <button data-tab="t4">④ 큐러닝</button>
+</div>
+
+<!-- ① -->
+<section id="tab-t1">
+  <div class="card">
+    <h2>🤖 첫 장면: 미끄러운 4×4 얼음판</h2>
+    <p class="note" style="margin-top:0">왼쪽 위 <b>출발(S)</b> → 오른쪽 아래 <b>목적지(G)</b>, 구멍(H) 네 개. 가려는 방향으로 갈 확률은 <b>1/3</b>뿐입니다(FrozenLake 규칙을 이 앱이 직접 재현).</p>
+    <canvas id="hkCv"></canvas>
+    <div class="row" style="margin-top:8px"><button class="btn sec" id="hkRand">🎲 무작위로 걷기</button><button class="btn" id="hkSmart">🧠 배운 로봇</button></div>
+    <div class="row"><button class="btn sec sm" id="hkMany">각각 20,000판 돌려 성공률 재기</button></div>
+    <div class="stats"><div>무작위 성공률<b id="hkR">-</b></div><div>배운 로봇 성공률<b id="hkS">-</b></div><div>출발 칸에서 고른 행동<b id="hkA">-</b></div></div>
+    <div id="hkMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>🧩 다섯 가지 요소</h2>
+    <div class="row"><button class="pill on" data-el="ag">에이전트</button><button class="pill" data-el="env">환경</button><button class="pill" data-el="st">상태</button><button class="pill" data-el="ac">행동</button><button class="pill" data-el="rw">보상</button></div>
+    <canvas id="elCv"></canvas>
+    <div id="elMsg"></div>
+    <div class="say">지도학습은 <b>문제와 정답</b> 짝으로 배우지만, 강화학습은 정답 대신 행동 뒤에 받는 <b>보상</b>으로 배웁니다. 목표는 하나 — 앞으로 받을 <b>보상의 합을 최대로</b>.</div>
+  </div>
+
+  <div class="card">
+    <h2>🧊 미끄러짐 = 상태 전이 확률</h2>
+    <p class="note" style="margin-top:0">칸을 누르고 행동을 골라 보세요. 마르코프 성질: <b>지금 상태만</b> 알면 다음 일의 확률이 정해집니다.</p>
+    <div class="row" style="margin-top:8px"><button class="pill" data-tp="0">← 왼쪽</button><button class="pill" data-tp="1">↓ 아래</button><button class="pill on" data-tp="2">→ 오른쪽</button><button class="pill" data-tp="3">↑ 위</button></div>
+    <canvas id="tpCv"></canvas>
+    <div class="out" id="tpOut"></div>
+  </div>
+</section>
+
+<!-- ② -->
+<section id="tab-t2" hidden>
+  <div class="card">
+    <h2>⏳ 내일의 보상은 조금 덜: 할인율 γ</h2>
+    <div class="sl"><span>감마 γ</span><input type="range" id="dcG" min="0" max="1" step="0.01" value="0.9"><b id="dcGv">0.90</b></div>
+    <p class="cap">앞으로 받을 보상 (눌러서 0 → 1 → 10 → 0)</p>
+    <div class="ax" id="dcR"></div>
+    <canvas id="dcCv"></canvas>
+    <div class="out" id="dcOut"></div>
+    <div id="dcMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>❓ 퀴즈 ① γ = 0.9, 앞으로 세 걸음 보상이 0, 0, 10 — 지금의 리턴은?</h2>
+    <div class="opts" id="q1">
+      <button data-a="a">10</button>
+      <button data-a="b">8.1</button>
+      <button data-a="c">9</button>
+    </div>
+    <div id="q1Msg"></div>
+  </div>
+
+  <div class="card">
+    <h2>🔭 감마가 보는 거리</h2>
+    <canvas id="hzCv"></canvas>
+    <div class="say">감마가 1에 가까우면 <b>멀리 내다보고</b>, 0에 가까우면 <b>눈앞의 보상만</b> 챙깁니다. 얼음판처럼 목적지에서만 보상이 나오는 문제라면 0.99처럼 크게.</div>
+  </div>
+</section>
+
+<!-- ③ -->
+<section id="tab-t3" hidden>
+  <div class="card">
+    <h2>🔗 지금과 다음을 잇는 벨만 방정식</h2>
+    <div class="out">V(지금) = 보상 + γ × V(다음)</div>
+    <div class="sl"><span>지금 보상</span><input type="range" id="bmR" min="0" max="5" step="0.5" value="2"><b id="bmRv">2</b></div>
+    <div class="sl"><span>γ</span><input type="range" id="bmG" min="0" max="1" step="0.05" value="0.9"><b id="bmGv">0.90</b></div>
+    <div class="sl"><span>V(다음 A)</span><input type="range" id="bmA" min="0" max="20" value="10"><b id="bmAv">10</b></div>
+    <div class="row" style="margin-top:6px"><button class="pill" id="bmP">다음 상태가 확률적으로 갈림</button></div>
+    <div class="sl" id="bmBrow" hidden><span>V(다음 B)</span><input type="range" id="bmB" min="0" max="20" value="4"><b id="bmBv">4</b></div>
+    <div class="sl" id="bmProw" hidden><span>A로 갈 확률</span><input type="range" id="bmPa" min="0" max="1" step="0.05" value="0.5"><b id="bmPav">0.50</b></div>
+    <div class="out" id="bmOut"></div>
+  </div>
+
+  <div class="card">
+    <h2>🌊 가치 반복: 벨만을 되풀이하면</h2>
+    <p class="note" style="margin-top:0">얼음판 16칸의 가치 V를 0에서 시작해, 모든 칸에 벨만 방정식(행동 중 최댓값)을 한 번씩 적용합니다(γ = 0.99, 전이 확률을 안다고 가정).</p>
+    <div class="row" style="margin-top:8px"><button class="btn" id="viStep">한 번 적용 ▶</button><button class="btn sec sm" id="viAll">끝까지</button><button class="btn sec sm" id="viReset">처음부터</button></div>
+    <canvas id="viCv"></canvas>
+    <div class="out" id="viOut"></div>
+  </div>
+
+  <div class="card">
+    <h2>📏 보상과 가치는 다르다</h2>
+    <div class="tw"><table class="df"><thead><tr><th></th><th>뜻</th><th>얼음판에서</th></tr></thead><tbody>
+      <tr><th>보상 r</th><td>행동 직후의 점수</td><td>목적지 1, 나머지 0</td></tr>
+      <tr><th>리턴 G</th><td>할인한 보상의 합</td><td>도착이 늦을수록 작음</td></tr>
+      <tr><th>상태 가치 V(s)</th><td>이 상태가 얼마나 유리한가</td><td>출발 칸 0.542</td></tr>
+      <tr><th>행동 가치 Q(s, a)</th><td>이 상태에서 이 행동은?</td><td>큐 테이블 한 칸</td></tr>
+      <tr><th>정책 π</th><td>상태마다 고르는 행동</td><td>Q가 가장 큰 행동</td></tr></tbody></table></div>
+  </div>
+</section>
+
+<!-- ④ -->
+<section id="tab-t4" hidden>
+  <div class="card">
+    <h2>✏️ 한 칸씩 고쳐 쓰는 갱신 공식</h2>
+    <div class="out">Q ← Q + α × ( r + γ × max Q(다음) − Q )</div>
+    <div class="sl"><span>지금 Q</span><input type="range" id="quQ" min="0" max="10" step="0.5" value="2"><b id="quQv">2</b></div>
+    <div class="sl"><span>학습률 α</span><input type="range" id="quA" min="0" max="1" step="0.05" value="0.5"><b id="quAv">0.50</b></div>
+    <div class="sl"><span>보상 r</span><input type="range" id="quR" min="0" max="5" step="0.5" value="1"><b id="quRv">1</b></div>
+    <div class="sl"><span>γ</span><input type="range" id="quG" min="0" max="1" step="0.05" value="0.9"><b id="quGv">0.90</b></div>
+    <div class="sl"><span>max Q(다음)</span><input type="range" id="quM" min="0" max="20" step="0.5" value="10"><b id="quMv">10</b></div>
+    <canvas id="quCv"></canvas>
+    <div class="out" id="quOut"></div>
+  </div>
+
+  <div class="card">
+    <h2>❓ 퀴즈 ② Q 2, α 0.5, 보상 1, γ 0.9, 다음 최대 Q 10 — 고친 Q는?</h2>
+    <div class="opts" id="q2">
+      <button data-a="a">6</button>
+      <button data-a="b">10</button>
+      <button data-a="c">4.5</button>
+    </div>
+    <div id="q2Msg"></div>
+  </div>
+
+  <div class="card">
+    <h2>🏋️ 직접 학습시키기: 큐러닝 + 입실론 그리디</h2>
+    <p class="note" style="margin-top:0">정답은 하나도 알려 주지 않고 시행착오만으로 큐 테이블(16 × 4 = 64칸)을 채웁니다. α 0.1, γ 0.99, ε 1 → 0.01(매 판 ×0.9997) — 원고 설정 그대로, <b>이 휴대폰에서 실제로</b> 계산합니다.</p>
+    <div class="sl"><span>학습 판 수</span><input type="range" id="qlN" min="1000" max="20000" step="1000" value="20000"><b id="qlNv">20,000</b></div>
+    <div class="row" style="margin-top:6px"><button class="btn" id="qlGo">▶ 학습 시작</button><button class="btn sec sm" id="qlNo">탐험 없이 (ε = 0)</button></div>
+    <canvas id="qlCv"></canvas>
+    <canvas id="qtCv"></canvas>
+    <div class="stats"><div>현재 ε<b id="qlE">-</b></div><div>최근 1,000판 성공률<b id="qlR">-</b></div><div>출발 칸 행동<b id="qlA">-</b></div></div>
+    <div id="qlMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>🕵️ 첫 장면의 비밀: 왼쪽으로 가는 이유</h2>
+    <div class="row"><button class="pill on" data-sc="0">← 왼쪽을 누르면</button><button class="pill" data-sc="1">↓ 아래를 누르면</button><button class="pill" data-sc="2">→ 오른쪽을 누르면</button></div>
+    <canvas id="scCv"></canvas>
+    <div id="scMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>🐍 코드로 보면</h2>
+    <div class="code"><span class="k">import</span> gymnasium <span class="k">as</span> gym, numpy <span class="k">as</span> np
+env = gym.<span class="f">make</span>(<span class="s">'FrozenLake-v1'</span>, is_slippery=<span class="k">True</span>)
+Q = np.<span class="f">zeros</span>((<span class="n">16</span>, <span class="n">4</span>)); alpha, gamma, eps = <span class="n">0.1</span>, <span class="n">0.99</span>, <span class="n">1.0</span>
+<span class="k">for</span> ep <span class="k">in</span> <span class="f">range</span>(<span class="n">20000</span>):
+    s, _ = env.<span class="f">reset</span>(); done = <span class="k">False</span>
+    <span class="k">while not</span> done:
+        a = env.action_space.<span class="f">sample</span>() <span class="k">if</span> np.random.<span class="f">rand</span>() &lt; eps <span class="k">else</span> Q[s].<span class="f">argmax</span>()
+        s2, r, term, trunc, _ = env.<span class="f">step</span>(a)
+        target = r + gamma * Q[s2].<span class="f">max</span>() * (<span class="k">not</span> term)
+        Q[s, a] += alpha * (target - Q[s, a])     <span class="c"># 시간차 오차만큼</span>
+        s, done = s2, term <span class="k">or</span> trunc
+    eps = <span class="f">max</span>(<span class="n">0.01</span>, eps * <span class="n">0.9997</span>)
+Q[<span class="n">0</span>].<span class="f">argmax</span>()     <span class="c"># 0 = LEFT</span></div>
+    <div class="say q"><b>보상 설계</b>가 가장 어렵습니다. 목적지에만 점수를 주면 배우는 데 오래 걸리고, 엉뚱한 보상을 주면 에이전트는 사람이 원치 않는 <b>꼼수</b>를 찾아냅니다. 무엇을 원하는지 점수로 정확히 말해 주는 것이 사람의 몫입니다.</div>
+  </div>
+
+  <div class="card">
+    <h2>📌 세 줄 정리</h2>
+    <div class="sum3"><ol>
+      <li>강화학습은 정답 대신 <b>보상</b>으로 배우고, 에이전트·환경·상태·행동·보상으로 설명된다.</li>
+      <li><b>MDP</b>는 현재 상태와 전이 확률로 문제를 적고, 미래 보상은 <b>할인율</b>로 줄여 더한다.</li>
+      <li><b>벨만 방정식</b>이 지금과 다음을 잇고, <b>큐러닝</b>은 시간차 오차만큼 큐 테이블을 고치며, <b>입실론 그리디</b>로 탐험과 활용을 오간다.</li>
+    </ol></div>
+  </div>
+
+  <div class="card">
+    <h2>🤔 생각해 볼 질문</h2>
+    <p class="note" style="margin-top:0">정답은 없지만 <b>결과로 잘했는지</b> 알 수 있는 내 일은? 점수를 매긴다면 어떤 점수를 주어야 원하는 행동이 나올까요? (이 기기에만 저장)</p>
+    <div class="row" style="margin-top:8px"><input type="text" id="myIn" maxlength="60" placeholder="예: 매출만 점수로 → 무리한 할인. 재구매율도 함께"><button class="btn sm" id="myAdd">추가</button></div>
+    <div class="mine" id="mine"></div>
+  </div>
+</section>
+
+<footer>© 2026 정필 수심명 · <a href="https://blog.naver.com/omyman" target="_blank" rel="noopener">blog.naver.com/omyman</a><br>지능 11 부록 · 인터넷 없이 동작</footer>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),1800);}
+let touched=false;document.addEventListener('pointerdown',()=>{touched=true;},{once:true,capture:true});
+const vib=n=>{if(!touched)return;try{navigator.vibrate&&navigator.vibrate(n);}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function prep(cv,ratio){const dpr=Math.min(2,window.devicePixelRatio||1),w=cv.clientWidth||320,h=Math.round(w*ratio);
+  cv.width=w*dpr;cv.height=h*dpr;cv.style.height=h+'px';const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);return{c,w,h};}
+function T(c,s,x,y,col,size,al,bl,wt){c.fillStyle=col;c.font=`${wt||''} ${size||12}px -apple-system,"Malgun Gothic",sans-serif`;c.textAlign=al||'center';c.textBaseline=bl||'middle';c.fillText(s,x,y);}
+function single(sel,attr,fn){$$(sel).forEach(b=>b.onclick=()=>{$$(sel).forEach(x=>x.classList.toggle('on',x===b));vib(8);fn(b.dataset[attr]);});}
+function quiz(id,ans,fn){$$(`#${id} button`).forEach(b=>b.onclick=()=>{const ok=b.dataset.a===ans;$$(`#${id} button`).forEach(x=>x.className=x.dataset.a===ans?'right':x===b?'wrong':'');vib(ok?[30,40,60]:80);$(`#${id}Msg`).innerHTML=fn(ok);});}
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function rr(c,x,y,w,h,r){r=Math.min(r,Math.abs(w)/2,Math.abs(h)/2);c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+function arrow(c,x0,y0,x1,y1,col,lw){const a=Math.atan2(y1-y0,x1-x0);c.strokeStyle=col;c.fillStyle=col;c.lineWidth=lw||2;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1-6*Math.cos(a),y1-6*Math.sin(a));c.stroke();c.beginPath();c.moveTo(x1,y1);c.lineTo(x1-9*Math.cos(a-.45),y1-9*Math.sin(a-.45));c.lineTo(x1-9*Math.cos(a+.45),y1-9*Math.sin(a+.45));c.closePath();c.fill();}
+const CA='#7cc4ff',CB='#ff9b5c',GO='#ffd166',OK='#6fdc9a',BAD='#ff7d7d',PU='#b79cff',MU='#a3b0c2';
+const pct=v=>(v*100).toFixed(1)+'%';
+/* ===== 환경 (FrozenLake 4x4 slippery) ===== */
+const MAP='SFFFFHFHFFFHHFFG',AN=['왼쪽','아래','오른쪽','위'],AR=['←','↓','→','↑'],DX=[-1,0,1,0],DY=[0,1,0,-1];
+const move=(s,a)=>{const x=s%4,y=(s/4)|0,nx=Math.min(3,Math.max(0,x+DX[a])),ny=Math.min(3,Math.max(0,y+DY[a]));return ny*4+nx;};
+const term=s=>MAP[s]==='H'||MAP[s]==='G';
+const trans=(s,a)=>[(a+3)%4,a,(a+1)%4].map(b=>({b,s2:move(s,b)}));
+function step(s,a,r){const b=[(a+3)%4,a,(a+1)%4][Math.floor(r()*3)];const s2=move(s,b);return{s2,rw:MAP[s2]==='G'?1:0,done:term(s2),b};}
+function episode(pol,r,trail){let s=0;for(let t=0;t<100;t++){const a=pol(s);const o=step(s,a,r);if(trail)trail.push({s,a,b:o.b,s2:o.s2});s=o.s2;if(o.done)return o.rw;}return 0;}
+function qlearn(N,seed,opt){opt=opt||{};const r=rng(seed),Q=Array.from({length:16},()=>[0,0,0,0]);let eps=opt.noExplore?0:1;const hist=[];let win=0;
+  const amax=q=>{let m=-1,bi=[];q.forEach((v,i)=>{if(v>m+1e-12){m=v;bi=[i];}else if(Math.abs(v-m)<1e-12)bi.push(i);});return bi[Math.floor(r()*bi.length)];};
+  for(let ep=0;ep<N;ep++){let s=0,rw=0;for(let t=0;t<100;t++){const a=r()<eps?Math.floor(r()*4):amax(Q[s]);const o=step(s,a,r);const tgt=o.rw+(o.done?0:.99*Math.max(...Q[o.s2]));Q[s][a]+=.1*(tgt-Q[s][a]);s=o.s2;if(o.done){rw=o.rw;break;}}
+    win+=rw;if(!opt.noExplore)eps=Math.max(.01,eps*.9997);if((ep+1)%500===0){hist.push({ep:ep+1,eps,rate:win/500});win=0;}}
+  return{Q,hist,eps};}
+const greedy=Q=>s=>{const q=Q[s];let b=0;for(let i=1;i<4;i++)if(q[i]>q[b])b=i;return b;};
+function evalPol(pol,n,seed){const r=rng(seed);let w=0;for(let i=0;i<n;i++)w+=episode(pol,r);return w/n;}
+/* 가치 반복 */
+function viStepFn(V){const N=V.slice(),Q=[];for(let s=0;s<16;s++){if(term(s)){N[s]=0;Q.push([0,0,0,0]);continue;}const q=[0,1,2,3].map(a=>trans(s,a).reduce((t,{s2})=>t+(1/3)*((MAP[s2]==='G'?1:0)+(term(s2)?0:.99*V[s2])),0));Q.push(q);N[s]=Math.max(...q);}return{V:N,Q};}
+let VSTAR=Array(16).fill(0),QSTAR;for(let i=0;i<3000;i++){const o=viStepFn(VSTAR);VSTAR=o.V;QSTAR=o.Q;}const PISTAR=QSTAR.map(q=>q.indexOf(Math.max(...q)));
+/* 판 그리기 */
+function board(c,x0,y0,g,o){o=o||{};for(let s=0;s<16;s++){const x=x0+(s%4)*g,y=y0+((s/4)|0)*g,t=MAP[s];let col=t==='H'?'#0b1622':t==='G'?'#16352a':'#cfe6f5';
+    if(o.V&&t!=='H'&&t!=='G'){const v=o.V[s]/.9;col=`rgb(${Math.round(30+60*v)},${Math.round(60+140*v)},${Math.round(110+120*v)})`;}
+    c.fillStyle=col;rr(c,x+2,y+2,g-4,g-4,8);c.fill();if(o.hl===s){c.strokeStyle=GO;c.lineWidth=3;c.stroke();}
+    if(t==='H'){c.fillStyle='#03080e';c.beginPath();c.ellipse(x+g/2,y+g/2,g*.32,g*.22,0,0,7);c.fill();T(c,'H',x+g/2,y+g*.82,'#5a6b85',10,'center','middle','700');}
+    if(t==='G')T(c,'🏁',x+g/2,y+g/2,'#fff',g*.4);if(t==='S'&&!o.V)T(c,'S',x+10,y+12,'#2f4a66',11,'left','middle','800');
+    if(o.V&&t!=='H'&&t!=='G')T(c,o.V[s].toFixed(3),x+g/2,y+g*.78,'#eff3f8',Math.min(11,g*.2),'center','middle','700');
+    if(o.pi&&t!=='H'&&t!=='G')T(c,AR[o.pi[s]],x+g/2,y+g*.4,o.V?'#fff':'#1d3554',g*.36,'center','middle','800');}}
+
+/* ===== ① 첫 장면 ===== */
+let hkQ=null,hkTrail=null,hkAnim=0;
+function hkDraw(k){const{c,w,h}=prep($('#hkCv'),.82);const g=Math.min(w-20,h-20)/4,x0=(w-4*g)/2,y0=8;hkDraw.g=[x0,y0,g];board(c,x0,y0,g,{pi:hkQ&&!hkTrail?Array.from({length:16},(_,k)=>greedy(hkQ)(k)):null});
+  if(hkTrail){const n=k==null?hkTrail.length:k;const P=s=>[x0+(s%4)*g+g/2,y0+((s/4)|0)*g+g/2];c.strokeStyle='rgba(255,209,102,.6)';c.lineWidth=3;c.beginPath();for(let i=0;i<n;i++){const[a,b]=P(hkTrail[i].s),[p,q]=P(hkTrail[i].s2);if(!i)c.moveTo(a,b);c.lineTo(p,q);}c.stroke();
+    const cur=n?hkTrail[n-1].s2:0,[ax,ay]=P(cur);c.beginPath();c.arc(ax,ay,g*.18,0,7);c.fillStyle=GO;c.fill();T(c,'🤖',ax,ay,'#000',g*.24);}}
+function play(pol,label){if(hkAnim)cancelAnimationFrame(hkAnim);hkTrail=[];const r=rng(Date.now()%1e9);const rw=episode(pol,r,hkTrail);let k=0;let last=0;
+  const tick=ts=>{if(ts-last>220){k++;last=ts;hkDraw(k);}if(k<hkTrail.length)hkAnim=requestAnimationFrame(tick);else{hkAnim=0;const end=MAP[hkTrail[hkTrail.length-1].s2];
+    $('#hkMsg').innerHTML=`<div class="res ${rw?'g':'r'}">${label}: ${hkTrail.length}걸음 만에 ${rw?'<b>목적지 도착!</b>':end==='H'?'<b>구멍에 빠졌습니다</b>':'100걸음 안에 못 갔습니다'} — 미끄러워서 의도와 다른 칸으로 간 걸음 ${hkTrail.filter(t=>t.a!==t.b).length}번.</div>`;}};hkAnim=requestAnimationFrame(tick);vib(10);}
+$('#hkRand').onclick=()=>{const r=rng(Date.now()%1e9+7);play(()=>Math.floor(r()*4),'무작위');};
+$('#hkSmart').onclick=()=>{if(!hkQ)hkQ=qlearn(20000,42).Q;play(greedy(hkQ),'배운 로봇');};
+$('#hkMany').onclick=()=>{$('#hkMany').disabled=true;$('#hkMany').textContent='계산 중…';setTimeout(()=>{if(!hkQ)hkQ=qlearn(20000,42).Q;const rr2=rng(11);const a=evalPol(()=>Math.floor(rr2()*4),20000,3),b=evalPol(greedy(hkQ),20000,5);const sa=greedy(hkQ)(0);
+  $('#hkR').textContent=pct(a);$('#hkS').textContent=pct(b);$('#hkA').textContent=`${AR[sa]} ${AN[sa]}`;hkTrail=null;hkDraw();$('#hkMany').disabled=false;$('#hkMany').textContent='각각 20,000판 돌려 성공률 재기';vib([20,40]);
+  $('#hkMsg').innerHTML=`<div class="res y">무작위 <b>${pct(a)}</b> → 정답 없이 20,000판 시행착오만 한 로봇 <b>${pct(b)}</b>(원고: 1.4% → 73.6%, 이 기기 계산이라 조금 다를 수 있음). 그런데 출발 칸에서 고른 행동은 <b>${AN[sa]}</b>${sa===0?' — 목적지 반대쪽! 위 판의 화살표가 배운 정책입니다. 비밀은 <b>④ 큐러닝</b> 탭에서.':'.'}</div>`;},30);};
+
+/* ===== ① 요소 ===== */
+let elM='ag';
+function elDraw(){const{c,w,h}=prep($('#elCv'),.5);const g=Math.min(h-20,w*.45)/4,x0=12,y0=10;board(c,x0,y0,g,{hl:elM==='st'?5+1:null});
+  const bx=x0+4*g+20,mid=y0+2*g;const ax=x0+g/2,ay=y0+g/2;
+  if(elM==='ag'){c.beginPath();c.arc(ax,ay,g*.22,0,7);c.fillStyle=GO;c.fill();T(c,'🤖',ax,ay,'#000',g*.26);}
+  if(elM==='env'){c.strokeStyle=GO;c.lineWidth=3;c.strokeRect(x0,y0,4*g,4*g);}
+  if(elM==='st'){T(c,'s = 6',x0+2.5*g,y0+1.5*g,GO,13,'center','middle','800');}
+  if(elM==='ac'){[0,1,2,3].forEach(a=>arrow(c,ax,ay,ax+DX[a]*g*.42,ay+DY[a]*g*.42,GO,3));}
+  if(elM==='rw'){T(c,'+1',x0+3.5*g,y0+3.5*g-g*.32,GO,14,'center','middle','800');}
+  const txt={ag:['에이전트','배우고 행동하는 주체','= 로봇'],env:['환경','에이전트를 둘러싼 세계','= 얼음판'],st:['상태','지금 어디에 있는가','16개 (0~15번 칸)'],ac:['행동','그 상태에서 고르는 선택','상하좌우 4개 (이산 행동)'],rw:['보상','행동 뒤에 받는 점수','목적지에 닿을 때만 1']}[elM];
+  T(c,txt[0],bx,mid-24,GO,15,'left','middle','800');T(c,txt[1],bx,mid,'#eff3f8',11,'left');T(c,txt[2],bx,mid+20,MU,11,'left');
+  $('#elMsg').innerHTML=elM==='ac'?'<div class="res g">상하좌우처럼 딱 떨어지면 <b>이산 행동</b>, 핸들 32.5도처럼 연속값이면 <b>연속 행동</b>.</div>':'';}
+single('[data-el]','el',v=>{elM=v;elDraw();});
+
+/* ===== ① 전이 ===== */
+let tpS=0,tpA=2;
+function tpDraw(){const{c,w,h}=prep($('#tpCv'),.8);const g=Math.min(w-20,h-20)/4,x0=(w-4*g)/2,y0=8;tpDraw.g=[x0,y0,g];board(c,x0,y0,g,{hl:tpS});
+  const P=s=>[x0+(s%4)*g+g/2,y0+((s/4)|0)*g+g/2];const[sx,sy]=P(tpS);const tr=trans(tpS,tpA),agg={};tr.forEach(({b,s2})=>{agg[s2]=(agg[s2]||[]).concat(b);});
+  Object.entries(agg).forEach(([s2,bs])=>{const[x,y]=P(+s2);if(+s2===tpS){c.strokeStyle=PU;c.lineWidth=2.5;c.beginPath();c.arc(sx,sy-g*.3,g*.14,0,7);c.stroke();T(c,`${bs.length}/3 제자리`,sx,sy-g*.12,PU,10,'center','middle','800');}
+    else{arrow(c,sx,sy,sx+(x-sx)*.82,sy+(y-sy)*.82,bs.includes(tpA)?OK:CB,3);T(c,`${bs.length}/3`,(sx+x)/2+((y===sy)?0:12),(sy+y)/2+((y===sy)?-10:0),bs.includes(tpA)?OK:CB,11,'center','middle','800');}});
+  c.beginPath();c.arc(sx,sy,g*.16,0,7);c.fillStyle=GO;c.fill();
+  $('#tpOut').innerHTML=`P(다음 | 칸 ${tpS}, ${AR[tpA]} ${AN[tpA]})\n`+tr.map(({b,s2})=>`  ${AR[b]} ${AN[b]}로 미끄러짐 → ${s2===tpS?'벽에 막혀 제자리':`칸 ${s2}${MAP[s2]==='H'?' <span class="e">(구멍!)</span>':MAP[s2]==='G'?' <span class="o">(목적지)</span>':''}`}  1/3`).join('\n')+`\n<span class="p">의도한 방향은 1/3, 나머지 1/3씩은 양옆으로 — 과거 경로와 상관없이 지금 칸과 행동만으로 정해짐</span>`;}
+single('[data-tp]','tp',v=>{tpA=+v;tpDraw();});
+$('#tpCv').addEventListener('click',e=>{const r=$('#tpCv').getBoundingClientRect(),[x0,y0,g]=tpDraw.g;const j=Math.floor((e.clientX-r.left-x0)/g),i=Math.floor((e.clientY-r.top-y0)/g);if(i>=0&&i<4&&j>=0&&j<4&&!term(i*4+j)){tpS=i*4+j;tpDraw();vib(8);}});
+
+/* ===== ② 할인 ===== */
+let dcRw=[0,0,10];const CYC=[0,1,10];
+function dcBtns(){$('#dcR').innerHTML=dcRw.map((v,i)=>`<button data-i="${i}">${i+1}걸음 뒤: ${v}</button>`).join('')+(dcRw.length<6?'<button data-i="add">＋ 한 걸음</button>':'');$$('#dcR button').forEach(b=>b.onclick=()=>{if(b.dataset.i==='add')dcRw.push(0);else{const i=+b.dataset.i;dcRw[i]=CYC[(CYC.indexOf(dcRw[i])+1)%3];}dcBtns();dcDraw();vib(8);});}
+function dcDraw(){const g=+$('#dcG').value;$('#dcGv').textContent=g.toFixed(2);const terms=dcRw.map((r,k)=>({r,w:Math.pow(g,k),v:r*Math.pow(g,k)}));const G=terms.reduce((s,t)=>s+t.v,0);
+  const{c,w,h}=prep($('#dcCv'),.45);const L=20,bw=(w-2*L)/terms.length,B=h-22,mx=Math.max(10,...dcRw);terms.forEach((t,i)=>{const x=L+i*bw;const hr=(B-14)*t.r/mx,hv=(B-14)*t.v/mx;c.fillStyle='#25303d';rr(c,x+8,B-hr,bw-16,hr,4);c.fill();c.fillStyle=GO;rr(c,x+8,B-hv,bw-16,hv,4);c.fill();T(c,`×${t.w.toFixed(2)}`,x+bw/2,B+10,MU,10);if(t.r)T(c,t.v.toFixed(2),x+bw/2,B-hv-8,'#eff3f8',10,'center','middle','700');});
+  $('#dcOut').innerHTML=`G = ${terms.map((t,k)=>k?`${g.toFixed(2)}${k>1?'^'+k:''}×${t.r}`:`${t.r}`).join(' + ')} = <span class="w">${+G.toFixed(4)}</span>\n<span class="p">첫 보상은 지금 받는 것이라 할인하지 않음 (회색 = 원래 보상, 노랑 = 할인 후)</span>`;
+  $('#dcMsg').innerHTML=dcRw.join()==='0,0,10'&&Math.abs(g-.9)<.001?'<div class="res g">원고 예: 0 + 0.9×0 + 0.81×10 = <b>8.1</b>.</div>':'';}
+$('#dcG').oninput=dcDraw;
+quiz('q1','b',ok=>`<div class="res ${ok?'g':'r'}">${ok?'정답!':'아쉬워요.'} 정답은 <b>8.1</b>. 첫 보상 0은 그대로, 둘째 0에는 0.9, 셋째 10에는 0.9의 제곱 0.81을 곱해 0 + 0 + 8.1. <b>9</b>는 한 번만 할인한 값, 10은 할인을 잊은 값 — 첫 보상은 할인하지 않는다는 점만 기억하세요.</div>`);
+function hzDraw(){const{c,w,h}=prep($('#hzCv'),.45);const L=30,R=w-10,B=h-22,Tp=10;[0,.5,1].forEach(v=>{T(c,String(v),L-5,B-(B-Tp)*v,'#5a6b85',9,'right');});T(c,'몇 걸음 뒤 →',R,B+12,MU,10,'right');
+  [[.5,BAD],[.9,GO],[.99,OK]].forEach(([g,col],j)=>{c.strokeStyle=col;c.lineWidth=2.5;c.beginPath();for(let k=0;k<=50;k++){const x=L+(R-L)*k/50,y=B-(B-Tp)*Math.pow(g,k);k?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();T(c,`γ=${g}`,R-4,B-(B-Tp)*Math.pow(g,50)-8-j*2,col,10,'right','middle','800');});}
+
+/* ===== ③ 벨만 ===== */
+let bmP=false;
+function bmDraw(){const r=+$('#bmR').value,g=+$('#bmG').value,a=+$('#bmA').value,b=+$('#bmB').value,p=+$('#bmPa').value;$('#bmRv').textContent=r;$('#bmGv').textContent=g.toFixed(2);$('#bmAv').textContent=a;$('#bmBv').textContent=b;$('#bmPav').textContent=p.toFixed(2);
+  if(!bmP)$('#bmOut').innerHTML=`V = ${r} + ${g.toFixed(2)} × ${a} = <span class="w">${+(r+g*a).toFixed(3)}</span>${r===2&&Math.abs(g-.9)<1e-9&&a===10?'   <span class="p">← 원고 예: 2 + 9 = 11</span>':''}\n<span class="p">먼 미래까지 계산하지 않고 한 걸음 앞만 봄</span>`;
+  else{const e=p*a+(1-p)*b;$('#bmOut').innerHTML=`V = ${r} + ${g.toFixed(2)} × ( ${p.toFixed(2)}×${a} + ${(1-p).toFixed(2)}×${b} )\n  = ${r} + ${g.toFixed(2)} × ${+e.toFixed(3)} = <span class="w">${+(r+g*e).toFixed(3)}</span>\n<span class="p">다음 상태가 갈리면 각 경우를 확률로 가중 평균</span>`;}}
+['#bmR','#bmG','#bmA','#bmB','#bmPa'].forEach(id=>$(id).oninput=bmDraw);$('#bmP').onclick=()=>{bmP=!bmP;$('#bmP').classList.toggle('on',bmP);$('#bmBrow').hidden=$('#bmProw').hidden=!bmP;bmDraw();};
+/* 가치 반복 */
+let viV=Array(16).fill(0),viK=0,viQ=null;
+function viDraw(){const{c,w,h}=prep($('#viCv'),.82);const g=Math.min(w-20,h-20)/4,x0=(w-4*g)/2;board(c,x0,8,g,{V:viV,pi:viQ?viQ.map(q=>q.indexOf(Math.max(...q))):null});
+  $('#viOut').innerHTML=`반복 ${viK}회   V(출발) = <span class="w">${viV[0].toFixed(3)}</span>   V(칸 1) = ${viV[1].toFixed(3)}   V(칸 4) = ${viV[4].toFixed(3)}\n<span class="p">${viK===0?'처음엔 모두 0. 목적지 바로 옆부터 가치가 생겨 뒤로 번져 갑니다.':viK<30?'한 걸음짜리 관계를 되풀이할수록 가치가 서서히 맞춰집니다.':'수렴! 오른쪽 칸 1(0.499)보다 아래 칸 4(0.558)가 더 유리 — 화살표가 최적 정책.'}</span>`;}
+$('#viStep').onclick=()=>{const o=viStepFn(viV);viV=o.V;viQ=o.Q;viK++;viDraw();vib(8);};
+$('#viAll').onclick=()=>{for(let i=0;i<1000;i++){const o=viStepFn(viV);viV=o.V;viQ=o.Q;}viK=1000;viDraw();vib(15);};
+$('#viReset').onclick=()=>{viV=Array(16).fill(0);viK=0;viQ=null;viDraw();};
+
+/* ===== ④ 갱신 ===== */
+function quDraw(){const q=+$('#quQ').value,a=+$('#quA').value,r=+$('#quR').value,g=+$('#quG').value,m=+$('#quM').value;[['quQ',q],['quR',r],['quM',m]].forEach(([k,v])=>$('#'+k+'v').textContent=v);$('#quAv').textContent=a.toFixed(2);$('#quGv').textContent=g.toFixed(2);
+  const tg=r+g*m,td=tg-q,nq=q+a*td;const{c,w,h}=prep($('#quCv'),.3);const L=20,R=w-20,mx=Math.max(20,tg,q)*1.05,X=v=>L+(R-L)*v/mx,y=h/2;
+  c.strokeStyle='#33425a';c.lineWidth=2;c.beginPath();c.moveTo(L,y);c.lineTo(R,y);c.stroke();arrow(c,X(q),y-14,X(nq),y-14,OK,3);
+  [[q,'지금 Q',CA,24],[tg,'목표',GO,24],[nq,'고친 Q',OK,-30]].forEach(([v,s,col,dy])=>{c.beginPath();c.arc(X(v),y,6,0,7);c.fillStyle=col;c.fill();T(c,`${s} ${+v.toFixed(2)}`,X(v),y+dy,col,11,'center','middle','800');});
+  $('#quOut').innerHTML=`목표 = r + γ × maxQ' = ${r} + ${g.toFixed(2)}×${m} = <span class="w">${+tg.toFixed(3)}</span>\n시간차 오차 = 목표 − Q = ${+tg.toFixed(3)} − ${q} = ${+td.toFixed(3)}\nQ ← ${q} + ${a.toFixed(2)} × ${+td.toFixed(3)} = <span class="o">${+nq.toFixed(3)}</span>   <span class="p">${a===1?'α = 1: 새 목표로 완전히 바꿈':a===0?'α = 0: 전혀 배우지 않음':'목표 쪽으로 α만큼만 이동'}</span>`;}
+['#quQ','#quA','#quR','#quG','#quM'].forEach(id=>$(id).oninput=quDraw);
+quiz('q2','a',ok=>`<div class="res ${ok?'g':'r'}">${ok?'정답!':'아쉬워요.'} 정답은 <b>6</b>. 목표값 1 + 0.9×10 = <b>10</b>, 시간차 오차 10 − 2 = <b>8</b>, 8 × 0.5 = 4를 원래 2에 더해 <b>6</b>. 10은 α가 1일 때 값 — α가 0.5라서 목표와 지금 값의 <b>딱 중간</b>까지만 옮겼습니다.</div>`);
+
+/* ===== ④ 학습 ===== */
+let qlRes=null,qlShow=0,qlBusy=false,qlNoEx=false;
+function qlDraw(){const N=+$('#qlN').value;$('#qlNv').textContent=N.toLocaleString();const{c,w,h}=prep($('#qlCv'),.45);const L=34,R=w-10,Tp=10,B=h-22;
+  [0,.25,.5,.75].forEach(v=>{c.strokeStyle='#1e2633';c.beginPath();c.moveTo(L,B-(B-Tp)*v/.8);c.lineTo(R,B-(B-Tp)*v/.8);c.stroke();T(c,(v*100)+'%',L-4,B-(B-Tp)*v/.8,'#5a6b85',9,'right');});T(c,'학습 판 →',R,B+12,MU,10,'right');
+  c.strokeStyle='#5a6b85';c.setLineDash([4,4]);c.beginPath();c.moveTo(L,B-(B-Tp)*.736/.8);c.lineTo(R,B-(B-Tp)*.736/.8);c.stroke();c.setLineDash([]);T(c,'최적 정책 ≈ 74%',R-2,B-(B-Tp)*.736/.8-8,MU,9,'right');
+  if(qlRes){const H=qlRes.hist.slice(0,qlShow),Nt=qlRes.N;c.strokeStyle=OK;c.lineWidth=2.5;c.beginPath();H.forEach((p,i)=>{const x=L+(R-L)*p.ep/Nt,y=B-(B-Tp)*p.rate/.8;i?c.lineTo(x,y):c.moveTo(x,y);});c.stroke();
+    c.strokeStyle=GO;c.lineWidth=1.5;c.beginPath();H.forEach((p,i)=>{const x=L+(R-L)*p.ep/Nt,y=B-(B-Tp)*p.eps;i?c.lineTo(x,y):c.moveTo(x,y);});c.stroke();T(c,'— 성공률(500판 평균)  — ε',L+4,Tp+6,MU,9,'left');
+    const last=H[H.length-1];if(last){$('#qlE').textContent=last.eps.toFixed(3);$('#qlR').textContent=pct(H.slice(-2).reduce((s,p)=>s+p.rate,0)/Math.min(2,H.length));}}
+  const p=prep($('#qtCv'),.82);const g=Math.min(p.w-20,p.h-20)/4,x0=(p.w-4*g)/2,y0=8;
+  if(!qlRes){board(p.c,x0,y0,g,{});return;}const Q=qlRes.Q;board(p.c,x0,y0,g,{});
+  for(let s=0;s<16;s++){if(term(s))continue;const x=x0+(s%4)*g,y=y0+((s/4)|0)*g,cx=x+g/2,cy=y+g/2,q=Q[s],mx=Math.max(...q),best=q.indexOf(mx);
+    p.c.fillStyle='rgba(16,20,27,.75)';rr(p.c,x+4,y+4,g-8,g-8,6);p.c.fill();
+    [0,1,2,3].forEach(a=>{const tx=cx+DX[a]*g*.27,ty=cy+DY[a]*g*.3;T(p.c,q[a].toFixed(2),tx,ty,a===best&&mx>0?GO:'#6b7a90',Math.min(10,g*.135),'center','middle',a===best?'800':'400');});
+    if(mx>0)T(p.c,AR[best],cx,cy,GO,g*.24,'center','middle','800');}
+  const sa=Q[0].indexOf(Math.max(...Q[0]));$('#qlA').textContent=Math.max(...Q[0])>0?`${AR[sa]} ${AN[sa]}`:'-';}
+function runQL(noEx){if(qlBusy)return;qlBusy=true;qlNoEx=noEx;const N=+$('#qlN').value;$('#qlGo').disabled=$('#qlNo').disabled=true;$('#qlMsg').innerHTML='<div class="res y">학습 중…</div>';
+  setTimeout(()=>{const t0=performance.now();qlRes=qlearn(N,noEx?7:42,{noExplore:noEx});qlRes.N=N;const dt=performance.now()-t0;qlShow=0;
+    const succ=evalPol(greedy(qlRes.Q),10000,9);const sa=greedy(qlRes.Q)(0);
+    const anim=()=>{qlShow=Math.min(qlRes.hist.length,qlShow+2);qlDraw();if(qlShow<qlRes.hist.length)requestAnimationFrame(anim);else{qlBusy=false;$('#qlGo').disabled=$('#qlNo').disabled=false;vib([20,40]);
+      $('#qlMsg').innerHTML=noEx?`<div class="res r">탐험 없이(ε = 0) 처음부터 Q가 가장 큰 행동만 골랐습니다. 탐욕 정책 10,000판 성공률 <b>${pct(succ)}</b>. 운 좋게 처음 찾은 길에 매달려 더 좋은 길을 못 찾기 쉽습니다 — <b>탐험과 활용의 딜레마</b>.</div>`
+        :`<div class="res g">${N.toLocaleString()}판 학습(이 기기에서 ${Math.round(dt)} ms) 뒤 탐욕 정책 10,000판 성공률 <b>${pct(succ)}</b>, 출발 칸 행동 <b>${AR[sa]} ${AN[sa]}</b>. ε을 1에서 0.01로 줄이며 <b>탐험가로 시작해 숙련자로</b> 끝났습니다. 칸마다 네 숫자가 Q(s, a), 노란 화살표가 배운 정책입니다.${N<10000?' 판 수가 적으면 아직 덜 배웠을 수 있습니다.':''}</div>`;}};requestAnimationFrame(anim);},30);}
+$('#qlGo').onclick=()=>runQL(false);$('#qlNo').onclick=()=>runQL(true);$('#qlN').oninput=()=>{$('#qlNv').textContent=(+$('#qlN').value).toLocaleString();};
+
+/* ===== ④ 비밀 ===== */
+let scA=0;
+function scDraw(){const{c,w,h}=prep($('#scCv'),.62);const g=Math.min(w*.46,h-16)/4,x0=8,y0=8;board(c,x0,y0,g,{hl:0});const P=s=>[x0+(s%4)*g+g/2,y0+((s/4)|0)*g+g/2];const[sx,sy]=P(0);const tr=trans(0,scA);const agg={};tr.forEach(({b,s2})=>{agg[s2]=(agg[s2]||0)+1;});
+  Object.entries(agg).forEach(([s2,n])=>{s2=+s2;if(s2===0){c.strokeStyle=PU;c.lineWidth=2.5;c.beginPath();c.arc(sx,sy-g*.28,g*.13,0,7);c.stroke();T(c,`${n}/3`,sx,sy-g*.06,PU,11,'center','middle','800');}else{const[x,y]=P(s2);arrow(c,sx,sy,sx+(x-sx)*.8,sy+(y-sy)*.8,s2===4?OK:CB,3);T(c,`${n}/3`,(sx+x)/2+(y===sy?0:12),(sy+y)/2+(y===sy?-10:0),s2===4?OK:CB,11,'center','middle','800');}});
+  c.beginPath();c.arc(sx,sy,g*.15,0,7);c.fillStyle=GO;c.fill();
+  const ev=tr.reduce((s,{s2})=>s+VSTAR[s2]/3,0);const bx=x0+4*g+16;T(c,`${AR[scA]} ${AN[scA]} 누르면`,bx,y0+14,GO,13,'left','middle','800');
+  const lines=Object.entries(agg).map(([s2,n])=>`칸 ${s2}${+s2===0?'(제자리)':''} ${n}/3 · V ${VSTAR[s2].toFixed(3)}`);lines.forEach((l,i)=>T(c,l,bx,y0+40+i*20,'#eff3f8',11,'left'));T(c,`기대 가치 = ${ev.toFixed(3)}`,bx,y0+40+lines.length*20+8,OK,12,'left','middle','800');
+  T(c,`Q(출발, ${AR[scA]}) = 0.99 × ${ev.toFixed(3)}`,bx,h-44,MU,10,'left');T(c,`= ${(.99*ev).toFixed(3)}`,bx,h-28,MU,10,'left');
+  $('#scMsg').innerHTML=`<div class="res ${scA===0?'g':'y'}">${scA===0?'왼쪽을 누르면 결과는 세 가지 — 왼쪽 벽에 막혀 <b>제자리</b>, 위쪽 벽에 막혀 <b>제자리</b>, 아니면 <b>아래 칸 4</b>로 미끄러짐. 어느 쪽이든 오른쪽(구멍과 가까운 칸 1)으로 가지 않습니다. 칸 1의 가치 0.499 &lt; 칸 4의 가치 0.558 — <b>미끄러짐을 이용해 안전하게 내려가는</b> 요령입니다.':scA===1?'아래를 누르면 1/3 확률로 <b>오른쪽(칸 1)</b>으로 미끄러집니다. 칸 1은 아래가 구멍(5)이라 불리한 자리.':'오른쪽을 누르면 1/3은 칸 1로 가고, 1/3은 아래로 미끄러지고, 1/3은 위쪽 벽에 막힙니다. 칸 1로 갈 확률이 가장 높아 불리합니다.'} 누가 가르쳐 준 게 아니라 수만 번 빠지고 도착하며 큐 테이블에 새긴 요령이고, 확률을 다 알고 계산한 최적 정책(③ 가치 반복)과 같습니다. 미끄러운 얼음판에서는 약 74%가 한계입니다.</div>`;}
+single('[data-sc]','sc',v=>{scA=+v;scDraw();});
+
+/* 나의 예 */
+const MK='slipperyice.mine';let mine=[];try{mine=JSON.parse(localStorage.getItem(MK)||'[]');if(!Array.isArray(mine))mine=[];}catch(e){mine=[];}
+const saveM=()=>{try{localStorage.setItem(MK,JSON.stringify(mine));}catch(e){}};
+function drawMine(){$('#mine').innerHTML=mine.length?mine.map((m,i)=>`<div><span>🧊 ${esc(m)}</span><button data-d="${i}" aria-label="지우기">✕</button></div>`).join(''):'<p class="note">무엇을 원하는지를 점수로 정확히 말해 주는 것 — 그것이 보상 설계입니다.</p>';
+  $$('#mine button').forEach(b=>b.onclick=()=>{mine.splice(+b.dataset.d,1);saveM();drawMine();});}
+$('#myAdd').onclick=()=>{const v=$('#myIn').value.trim();if(!v)return;mine.unshift(v);mine=mine.slice(0,30);saveM();$('#myIn').value='';drawMine();toast('기록했습니다!');};
+$('#myIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('#myAdd').click();});
+
+/* 탭 */
+function redraw(){if(!$('#tab-t1').hidden){hkDraw();elDraw();tpDraw();}if(!$('#tab-t2').hidden){dcDraw();hzDraw();}if(!$('#tab-t3').hidden){bmDraw();viDraw();}if(!$('#tab-t4').hidden){quDraw();qlDraw();scDraw();}}
+function show(t){$$('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));['t1','t2','t3','t4'].forEach(k=>$('#tab-'+k).hidden=k!==t);redraw();window.scrollTo(0,0);}
+$$('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
+let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(redraw,120);});
+dcBtns();drawMine();redraw();
+})();
+</script>
+</body>
+</html>
